@@ -14,18 +14,21 @@ async def test_workflow():
         admin_token = res.json()["access_token"]
         admin_headers = {"Authorization": f"Bearer {admin_token}"}
 
-        # 2. Create problem
-        prob_id = f"test_workflow_{uuid.uuid4().hex[:8]}"
+        # 2. Create problem, in chapter 1 of the seeded book (the server makes its id from the title)
+        res = await client.get("/books/programming-bitcoin")
+        assert res.status_code == 200, res.text
+        chapter_id = res.json()["chapters"][0]["id"]
         res = await client.post("/admin/problems", headers=admin_headers, json={
-            "id": prob_id,
-            "title": "Test Workflow Problem",
-            "chapter": 1,
+            "title": f"Test Workflow Problem {uuid.uuid4().hex[:8]}",
+            "source_type": "book",
+            "book_chapter_id": chapter_id,
             "description": "Just add two numbers",
             "time_limit": 2.0,
             "memory_limit": 256,
             "is_published": True
         })
         assert res.status_code == 201, res.text
+        prob_id = res.json()["id"]
 
         # 3. Add test cases
         res = await client.post(f"/admin/problems/{prob_id}/testcases", headers=admin_headers, json={
